@@ -1,0 +1,200 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'om.ratana.pin@gmail.com'
+      );
+    }
+
+    function isStr(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidAgreement(data, agreementId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'createdAt', 'updatedAt',
+          'payerName', 'payerGender', 'payerAge', 'payerIdNumber', 'payerPhone',
+          'village', 'commune', 'district', 'province',
+          'relationship', 'patientName', 'patientGender', 'patientAge',
+          'nssfCardNumber', 'patientPhone', 'department',
+          'coverageType', 'serviceName', 'currencyUnit',
+          'hospitalFee', 'nssfFee', 'equityFee', 'additionalFee', 'autoCalculateBalance',
+          'agreementTime', 'agreementDay', 'agreementMonth', 'agreementYear',
+          'printSignerNameUnderThumbprint'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'createdAt', 'updatedAt',
+          'payerName', 'payerGender', 'payerAge', 'payerIdNumber', 'payerPhone',
+          'village', 'commune', 'district', 'province',
+          'relationship', 'patientName', 'patientGender', 'patientAge',
+          'nssfCardNumber', 'patientPhone', 'department',
+          'coverageType', 'serviceName', 'currencyUnit',
+          'hospitalFee', 'nssfFee', 'equityFee', 'additionalFee', 'autoCalculateBalance',
+          'agreementTime', 'agreementDay', 'agreementMonth', 'agreementYear',
+          'printSignerNameUnderThumbprint'
+        ])
+        && isValidId(data.id)
+        && data.id == agreementId
+        && isValidId(data.ownerId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && isStr(data.payerName, 200)
+        && isStr(data.payerGender, 40)
+        && isStr(data.payerAge, 20)
+        && isStr(data.payerIdNumber, 80)
+        && isStr(data.payerPhone, 60)
+        && isStr(data.village, 160)
+        && isStr(data.commune, 160)
+        && isStr(data.district, 160)
+        && isStr(data.province, 160)
+        && isStr(data.relationship, 80)
+        && isStr(data.patientName, 200)
+        && isStr(data.patientGender, 40)
+        && isStr(data.patientAge, 20)
+        && isStr(data.nssfCardNumber, 100)
+        && isStr(data.patientPhone, 60)
+        && isStr(data.department, 200)
+        && (data.coverageType in ['nssf', 'equity'])
+        && isStr(data.serviceName, 300)
+        && (data.currencyUnit in ['រៀល', '$'])
+        && isStr(data.hospitalFee, 60)
+        && isStr(data.nssfFee, 60)
+        && isStr(data.equityFee, 60)
+        && isStr(data.additionalFee, 60)
+        && data.autoCalculateBalance is bool
+        && isStr(data.agreementTime, 30)
+        && isStr(data.agreementDay, 20)
+        && isStr(data.agreementMonth, 40)
+        && isStr(data.agreementYear, 20)
+        && data.printSignerNameUnderThumbprint is bool;
+    }
+
+    function isValidUserSettings(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'departmentOptions', 'serviceOptions', 'requiredFields', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'departmentOptions', 'serviceOptions', 'requiredFields', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.updatedAt is timestamp
+        && data.departmentOptions is list
+        && data.departmentOptions.size() <= 50
+        && (data.departmentOptions.size() == 0 || (data.departmentOptions[0] is string && data.departmentOptions[0].size() <= 200))
+        && data.serviceOptions is list
+        && data.serviceOptions.size() <= 50
+        && (data.serviceOptions.size() == 0 || (data.serviceOptions[0] is string && data.serviceOptions[0].size() <= 300))
+        && data.requiredFields is list
+        && data.requiredFields.size() <= 30
+        && (data.requiredFields.size() == 0 || (data.requiredFields[0] is string && data.requiredFields[0].size() <= 60));
+    }
+
+    // Collection 1: /agreements/{agreementId}
+    match /agreements/{agreementId} {
+      allow get: if isValidId(agreementId)
+        && isVerifiedUser()
+        && (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow list: if isVerifiedUser()
+        && (resource.data.ownerId == request.auth.uid || request.auth.token.email == 'om.ratana.pin@gmail.com');
+
+      allow create: if isVerifiedUser()
+        && isValidId(agreementId)
+        && isValidAgreement(incoming(), agreementId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(agreementId)
+        && isValidAgreement(incoming(), agreementId)
+        && (existing().ownerId == request.auth.uid || isAdmin())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'updatedAt',
+          'payerName', 'payerGender', 'payerAge', 'payerIdNumber', 'payerPhone',
+          'village', 'commune', 'district', 'province',
+          'relationship', 'patientName', 'patientGender', 'patientAge',
+          'nssfCardNumber', 'patientPhone', 'department',
+          'coverageType', 'serviceName', 'currencyUnit',
+          'hospitalFee', 'nssfFee', 'equityFee', 'additionalFee', 'autoCalculateBalance',
+          'agreementTime', 'agreementDay', 'agreementMonth', 'agreementYear',
+          'printSignerNameUnderThumbprint'
+        ]);
+
+      allow delete: if isValidId(agreementId)
+        && isVerifiedUser()
+        && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Collection 2: /userSettings/{userId}
+    match /userSettings/{userId} {
+      allow get: if isValidId(userId)
+        && isVerifiedUser()
+        && (request.auth.uid == userId || isAdmin());
+
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserSettings(incoming(), userId)
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserSettings(incoming(), userId)
+        && (request.auth.uid == userId || isAdmin())
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'departmentOptions', 'serviceOptions', 'requiredFields', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId)
+        && isVerifiedUser()
+        && (request.auth.uid == userId || isAdmin());
+    }
+
+    // Collection 3: /admins/{userId}
+    match /admins/{userId} {
+      allow get: if isValidId(userId)
+        && isVerifiedUser()
+        && (request.auth.uid == userId || isAdmin());
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+  }
+}

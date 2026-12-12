@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-ui: "Plus Jakarta Sans", "Kantumruy Pro", system-ui, sans-serif;
+    --font-khmer-doc: "Siemreap", "Kantumruy Pro", serif;
+    --font-mono: "JetBrains Mono", monospace;
+  }
+
+  body {
+    font-family: var(--font-ui);
+    background-color: #f4f6f9;
+    color: #0f172a;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.font-khmer-doc {
+  font-family: var(--font-khmer-doc);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dotted baseline for exact original form fields */
+.doc-dot-field {
+  display: inline-block;
+  border-bottom: 1.35px dotted #111827;
+  padding: 0 3px 1px 3px;
+  line-height: 1.35;
+  vertical-align: baseline;
+  text-align: center;
+  min-height: 1.35em;
+}
+
+.doc-dot-field-left {
+  display: inline-block;
+  border-bottom: 1.35px dotted #111827;
+  padding: 0 4px 1px 4px;
+  line-height: 1.35;
+  vertical-align: baseline;
+  text-align: left;
+  min-height: 1.35em;
+}
+
+/* Print Styles — Exact A4 Landscape 297mm x 210mm */
+@page {
+  size: A4 landscape;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only-root {
+    display: block !important;
+    position: static !important;
+    width: 297mm !important;
+    height: 210mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+
+  .a4-landscape-sheet {
+    width: 297mm !important;
+    height: 210mm !important;
+    min-height: 210mm !important;
+    max-height: 210mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    overflow: hidden !important;
+    page-break-after: avoid;
+    page-break-inside: avoid;
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "កិច្ចព្រមព្រៀងបង់សេវាបន្ថែម & Payment Agreement Form",
+  "description": "Manual agreement intake, customizable department and service options, record storage, and exact A4 printable form for Sihanouk Province Referral Hospital.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

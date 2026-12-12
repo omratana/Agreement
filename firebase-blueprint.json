@@ -1,0 +1,159 @@
+{
+  "entities": {
+    "AgreementRecord": {
+      "title": "AgreementRecord",
+      "description": "Hospital additional service payment agreement record stored in Firestore.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique agreement document identifier",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the staff member who owns this record",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp"
+        },
+        "payerName": { "type": "string", "maxLength": 200 },
+        "payerGender": { "type": "string", "maxLength": 40 },
+        "payerAge": { "type": "string", "maxLength": 20 },
+        "payerIdNumber": { "type": "string", "maxLength": 80 },
+        "payerPhone": { "type": "string", "maxLength": 60 },
+        "village": { "type": "string", "maxLength": 160 },
+        "commune": { "type": "string", "maxLength": 160 },
+        "district": { "type": "string", "maxLength": 160 },
+        "province": { "type": "string", "maxLength": 160 },
+        "relationship": { "type": "string", "maxLength": 80 },
+        "patientName": { "type": "string", "maxLength": 200 },
+        "patientGender": { "type": "string", "maxLength": 40 },
+        "patientAge": { "type": "string", "maxLength": 20 },
+        "nssfCardNumber": { "type": "string", "maxLength": 100 },
+        "patientPhone": { "type": "string", "maxLength": 60 },
+        "department": { "type": "string", "maxLength": 200 },
+        "coverageType": { "type": "string", "enum": ["nssf", "equity"] },
+        "serviceName": { "type": "string", "maxLength": 300 },
+        "currencyUnit": { "type": "string", "enum": ["រៀល", "$"] },
+        "hospitalFee": { "type": "string", "maxLength": 60 },
+        "nssfFee": { "type": "string", "maxLength": 60 },
+        "equityFee": { "type": "string", "maxLength": 60 },
+        "additionalFee": { "type": "string", "maxLength": 60 },
+        "autoCalculateBalance": { "type": "boolean" },
+        "agreementTime": { "type": "string", "maxLength": 30 },
+        "agreementDay": { "type": "string", "maxLength": 20 },
+        "agreementMonth": { "type": "string", "maxLength": 40 },
+        "agreementYear": { "type": "string", "maxLength": 20 },
+        "printSignerNameUnderThumbprint": { "type": "boolean" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "createdAt",
+        "updatedAt",
+        "payerName",
+        "payerGender",
+        "payerAge",
+        "payerIdNumber",
+        "payerPhone",
+        "village",
+        "commune",
+        "district",
+        "province",
+        "relationship",
+        "patientName",
+        "patientGender",
+        "patientAge",
+        "nssfCardNumber",
+        "patientPhone",
+        "department",
+        "coverageType",
+        "serviceName",
+        "currencyUnit",
+        "hospitalFee",
+        "nssfFee",
+        "equityFee",
+        "additionalFee",
+        "autoCalculateBalance",
+        "agreementTime",
+        "agreementDay",
+        "agreementMonth",
+        "agreementYear",
+        "printSignerNameUnderThumbprint"
+      ]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Customizable department options, service options, and required field rules per staff user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "departmentOptions": {
+          "type": "array",
+          "description": "List of department choices (max 50 items)"
+        },
+        "serviceOptions": {
+          "type": "array",
+          "description": "List of service choices (max 50 items)"
+        },
+        "requiredFields": {
+          "type": "array",
+          "description": "List of required field keys (max 30 items)"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "departmentOptions",
+        "serviceOptions",
+        "requiredFields",
+        "updatedAt"
+      ]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Server-managed administrator role assignment document.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/agreements/{agreementId}": {
+      "schema": { "$ref": "#/entities/AgreementRecord" },
+      "description": "Patient payment agreement records owned by authenticated hospital staff users."
+    },
+    "/userSettings/{userId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "Department, service, and required-field preferences owned by the authenticated user."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Administrator registry (read-only from client)."
+    }
+  }
+}
